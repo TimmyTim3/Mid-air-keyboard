@@ -15,6 +15,8 @@ jobs:
         run: base64 -d midair-system-wide-source.tar.xz.b64 | tar -xJ -C .
       - name: Apply Android IME compatibility fix
         run: bash ci-fix-ime.sh
+      - name: Restrict APK to OPPO Reno5 ARM64 architecture
+        run: bash ci-android-optimize.sh
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
