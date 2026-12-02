@@ -1,51 +1,33 @@
-name: Android build
+name: Android APK
 on:
   push:
-    branches: [ main ]
+    branches: [main, feature/system-wide-gesture-control]
   pull_request:
-    branches: [ main ]
   workflow_dispatch:
-
 permissions:
-  contents: write
-
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Expand complete Android source
+        run: base64 -d midair-system-wide-source.tar.gz.b64 | tar -xz -C .
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 8.9
+          gradle-version: '8.9'
       - name: Download MediaPipe hand model
         run: |
           mkdir -p app/src/main/assets
-          curl -L --fail --retry 3 \
-            https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task \
-            -o app/src/main/assets/hand_landmarker.task
+          curl -fL --retry 3 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task' -o app/src/main/assets/hand_landmarker.task
       - name: Build debug APK
-        run: gradle :app:assembleDebug --stacktrace
+        run: gradle --no-daemon assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: mid-air-keyboard-debug-apk
+          name: Mid-Air-Keyboard-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
-      - name: Publish installable release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v1.0.0
-          name: Mid-Air Keyboard 1.0.0
-          prerelease: false
-          make_latest: true
-          overwrite_files: true
-          files: app/build/outputs/apk/debug/app-debug.apk
-          body: |
-            Mid-Air Keyboard Android build.
-            Includes CameraX preview, on-device MediaPipe hand landmarks, pinch-to-press,
-            floating QWERTY keyboard and local message composition.
-            Requires Android 8.0 or newer and camera permission.
