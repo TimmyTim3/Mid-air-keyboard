@@ -88,7 +88,7 @@ class AirInputMethodService : InputMethodService() {
 
     companion object {
         fun showPicker(context: Context) {
-            (context.getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
+            (context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
         }
     }
 }
