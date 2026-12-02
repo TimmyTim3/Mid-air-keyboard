@@ -13,6 +13,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Expand complete Android source
         run: base64 -d midair-system-wide-source.tar.xz.b64 | tar -xJ -C .
+      - name: Apply Android IME compatibility fix
+        run: bash ci-fix-ime.sh
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
