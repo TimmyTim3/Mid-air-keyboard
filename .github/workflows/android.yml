@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Expand complete Android source
-        run: base64 -d midair-system-wide-source.tar.gz.b64 | tar -xz -C .
+        run: base64 -d midair-system-wide-source.tar.xz.b64 | tar -xJ -C .
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
