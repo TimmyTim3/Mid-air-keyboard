@@ -13,7 +13,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
-import androidx.camera.core.toBitmap
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Canvas
@@ -333,7 +332,28 @@ private fun CameraSurface(
                 analysis.setAnalyzer(executor) { image ->
                     try {
                         if (landmarker != null) {
-                            val bitmap = image.toBitmap()
+                            // Convert CameraX RGBA_8888 plane directly; avoid relying on
+                            // ImageProxy.toBitmap(), which is not present in all CameraX versions.
+                            val plane = image.planes[0]
+                            val buffer = plane.buffer
+                            val bytes = ByteArray(buffer.remaining())
+                            buffer.get(bytes)
+                            val width = image.width
+                            val height = image.height
+                            val pixelStride = plane.pixelStride
+                            val rowStride = plane.rowStride
+                            val pixels = IntArray(width * height)
+                            for (row in 0 until height) {
+                                for (col in 0 until width) {
+                                    val offset = row * rowStride + col * pixelStride
+                                    val r = bytes[offset].toInt() and 0xFF
+                                    val g = bytes[offset + 1].toInt() and 0xFF
+                                    val b = bytes[offset + 2].toInt() and 0xFF
+                                    val a = bytes[offset + 3].toInt() and 0xFF
+                                    pixels[row * width + col] = (a shl 24) or (r shl 16) or (g shl 8) or b
+                                }
+                            }
+                            val bitmap = android.graphics.Bitmap.createBitmap(pixels, width, height, android.graphics.Bitmap.Config.ARGB_8888)
                             val rotated = if (image.imageInfo.rotationDegrees != 0) {
                                 val matrix = android.graphics.Matrix().apply { postRotate(image.imageInfo.rotationDegrees.toFloat()) }
                                 android.graphics.Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true).also { bitmap.recycle() }
